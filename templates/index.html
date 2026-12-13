@@ -1,0 +1,314 @@
+F<!DOCTYPE html>
+<html>
+<head>
+    <title>BriefReady</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            margin: 0;
+            padding: 35px;
+            color: #202b3c;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 18px #00000012;
+        }
+
+        h1 {
+            color: #2457c5;
+            margin-bottom: 5px;
+        }
+
+        .tagline {
+            color: #64748b;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            margin-top: 12px;
+        }
+
+        button {
+            background: #2457c5;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #173f99;
+        }
+
+        .result {
+            margin-top: 30px;
+            border-top: 1px solid #ddd;
+            padding-top: 20px;
+        }
+
+        .section {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 12px 0;
+        }
+
+        .confirmed { color: #15803d; }
+        .unclear { color: #b7791f; }
+        .missing { color: #dc2626; }
+
+        li { margin: 8px 0; }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>BriefReady</h1>
+    <p class="tagline">Never Guess. Always Clarify.</p>
+
+    <h2>Analyze your project request</h2>
+
+    <form method="POST">
+        <label>Paste your client's project request below:</label>
+
+        <textarea name="project_request"
+        placeholder="Example: Build a modern shopping website quickly. It should have a contact form."
+        required>{{ request_text or "" }}</textarea>
+
+        <button type="submit">Analyze Request</button>
+    </form>
+
+    {% if result %}
+
+    <div class="result">
+        <h2>Requirement Analysis</h2>
+<div class="section">
+    <h3>⚠️ Possible Requirement Conflicts</h3>
+
+    {% if result.conflicts %}
+        <ul>
+        {% for conflict in result.conflicts %}
+            <li>{{ conflict }}</li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>No possible conflicts detected.</p>
+    {% endif %}
+</div>
+<div class="section">
+    <h3>💡 Suggested Interpretations</h3>
+
+    {% if result.suggestions %}
+        <ul>
+        {% for suggestion in result.suggestions %}
+            <li>{{ suggestion }}</li>
+        {% endfor %}
+        </ul>
+        <p><strong>Note:</strong> Suggestions are not confirmed requirements. Client approval is required.</p>
+    {% else %}
+        <p>No suggestions generated yet.</p>
+    {% endif %}
+</div>
+	s<div class="section">
+            <h3 class="confirmed">Confirmed Requirements</h3>
+            {% if result.confirmed %}
+                <ul>
+                {% for item in result.confirmed %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+                </ul>
+{% for item in result.evidence %}
+    <p>
+        <strong>Matched requirement:</strong>
+        {{ item.phrase }}
+    </p>
+
+    <p>
+        <strong>Original client request:</strong>
+        "{{ item.original_text }}"
+    </p>
+{% endfor %}
+            {% else %}
+                <p>No confirmed requirements detected.</p>
+            {% endif %}
+        </div>
+        <div class="section">
+            <h3>📊 Project Readiness Score</h3>
+            <h2>{{ result.readiness_score }}%</h2>
+<div style="background: #e5e7eb; width: 100%; height: 16px; border-radius: 10px;">
+    <div style="
+        background: #16a34a;
+        width: {{ result.readiness_score }}%;
+        height: 16px;
+        border-radius: 10px;">
+    </div>
+</div>
+            <p>{{ result.readiness_label }}</p>
+            <p>
+                This is an initial indicator, not final client approval.
+            </p>
+        </div>
+
+        <div class="section">
+            <h3 class="unclear">Unclear Requirements</h3>
+            {% if result.unclear %}
+                <ul>
+                {% for item in result.unclear %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                <p>No unclear terms detected.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h3 class="missing">Missing Decisions</h3>
+            {% if result.missing %}
+                <ul>
+                {% for item in result.missing %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                <p>No missing decisions detected by the basic checks.</p>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h3>Editable Project Brief</h3>
+            <textarea id="brief">{{ result.brief }}</textarea>
+            <button type="button" onclick="copyBrief()">
+                Copy Brief
+            </button>
+            <p id="copyMessage"></p>
+        </div>
+
+        <div class="section">
+        <div class="section">
+    <h3>Deliverables Checklist</h3>
+
+    {% if result.deliverables %}
+        {% for item in result.deliverables %}
+            <p>
+                <input type="checkbox">
+                {{ item }}
+            </p>
+        {% endfor %}
+    {% else %}
+        <p>Deliverables yet to be confirmed.</p>
+    {% endif %}
+</div>    
+	<h3>Questions for the Client</h3>
+            <ul>
+            {% for question in result.questions %}
+                <li>{{ question }}</li>
+            {% endfor %}
+            </ul>
+        </div>
+<div class="section">
+    <h3 id="decision-tracker">📌 Client Decision Tracker</h3>
+
+    {% if result.decisions %}
+        <ul>
+        {% for decision in result.decisions %}
+        <li>
+    <form action="/update_status" method="POST">
+        <strong>{{ decision.requirement }}</strong>
+
+        <input
+            type="hidden"
+            name="requirement"
+            value="{{ decision.requirement }}"
+        >
+
+        <select name="status" onchange="this.form.submit()">
+            <option value="Not Asked"
+                {% if decision.status == "Not Asked" %}selected{% endif %}>
+                Not Asked
+            </option>
+
+            <option value="Awaiting Answer"
+                {% if decision.status == "Awaiting Answer" %}selected{% endif %}>
+                Awaiting Answer
+            </option>
+
+            <option value="Confirmed"
+                {% if decision.status == "Confirmed" %}selected{% endif %}>
+                Confirmed
+            </option>
+
+            <option value="Needs Clarification"
+                {% if decision.status == "Needs Clarification" %}selected{% endif %}>
+                Needs Clarification
+            </option>
+        </select>
+    </form>
+</li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p>No pending decisions.</p>
+    {% endif %}
+</div>
+<div class="section">
+    <h3>🤝 Client Agreement Snapshot</h3>
+
+    <h4>Confirmed Requirements</h4>
+    <ul>
+    {% for item in result.confirmed %}
+        <li>{{ item }}</li>
+    {% else %}
+        <li>No confirmed requirements yet.</li>
+    {% endfor %}
+    </ul>
+
+    <h4>Pending Client Decisions</h4>
+    <ul>
+    {% for decision in result.decisions %}
+        {% if decision.status != "Confirmed" %}
+            <li>
+                {{ decision.requirement }} — {{ decision.status }}
+            </li>
+        {% endif %}
+    {% else %}
+        <li>No pending decisions.</li>
+    {% endfor %}
+    </ul>
+
+    <p><strong>Note:</strong> This snapshot is a planning summary, not a formal client agreement.</p>
+</div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+function copyBrief() {
+    const brief = document.getElementById("brief");
+    navigator.clipboard.writeText(brief.value)
+    .then(() => {
+        document.getElementById("copyMessage").innerText =
+            "Brief copied successfully!";
+    });
+}
+</script>
+
+</body>
+</html>
